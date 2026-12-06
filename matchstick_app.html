@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#141820" />
+  <title>マッチ棒パズル</title>
+  <style>
+    :root {
+      --bg: #141820;
+      --panel: #1f2532;
+      --panel-soft: #283040;
+      --accent: #f6ad55;
+      --stick-active: #fbd38d;
+      --stick-head: #e53e3e;
+      --text: #f7fafc;
+      --sub: #a0aec0;
+      --btn: #3182ce;
+      --btn-sub: #3a4458;
+      --cleared-bg: #161a22;
+      --cleared-text: #5a657a;
+      --cleared-border: rgba(255, 255, 255, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Meiryo", sans-serif;
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+
+    header {
+      background: var(--panel);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      letter-spacing: 0.02em;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .clear-count {
+      font-size: 0.82rem;
+      color: #9ae6b4;
+      background: rgba(154, 230, 180, 0.12);
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-weight: bold;
+    }
+
+    .badge {
+      background: rgba(246, 173, 85, 0.2);
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: bold;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 14px 16px;
+      max-width: 560px;
+      width: 100%;
+      margin: 0 auto;
+      gap: 10px;
+    }
+
+    /* ステージ選択バー（クリア済みは暗く表示） */
+    .stage-bar-wrap {
+      background: var(--panel);
+      border-radius: 14px;
+      padding: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .stage-bar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
+      color: var(--sub);
+    }
+
+    .reset-progress-btn {
+      background: transparent;
+      color: var(--sub);
+      padding: 2px 6px;
+      font-size: 0.75rem;
+      font-weight: normal;
+      border-radius: 6px;
+    }
+
+    .stage-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .stage-btn {
+      padding: 10px 4px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: bold;
+      background: var(--panel-soft);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .stage-btn .sub-tag {
+      font-size: 0.68rem;
+      opacity: 0.8;
+    }
+
+    .stage-btn.cleared {
+      background: var(--cleared-bg);
+      color: var(--cleared-text);
+      border: 1px solid var(--cleared-border);
+      opacity: 0.65;
+    }
+
+    .stage-btn.active {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      opacity: 1;
+    }
+
+    .board-wrap {
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 12px 6px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      min-height: 210px;
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+      max-height: 220px;
+      touch-action: manipulation;
+    }
+
+    .status-box {
+      background: var(--panel);
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+      font-size: 0.92rem;
+      line-height: 1.45;
+      min-height: 60px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .hint-text {
+      color: #9ae6b4;
+      font-size: 0.85rem;
+    }
+
+    .held-indicator {
+      color: var(--accent);
+      font-weight: bold;
+      font-size: 0.88rem;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding-bottom: env(safe-area-inset-bottom, 6px);
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 13px 10px;
+      font-size: 0.98rem;
+      font-weight: bold;
+      color: white;
+      background: var(--btn-sub);
+      cursor: pointer;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button.primary {
+      background: var(--btn);
+      grid-column: span 2;
+      font-size: 1.05rem;
+    }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-bg.show {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 22px 18px;
+      max-width: 340px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal h2 {
+      margin: 0 0 10px;
+      font-size: 1.25rem;
+    }
+
+    .modal p {
+      margin: 0 0 18px;
+      color: var(--sub);
+      line-height: 1.5;
+    }
+
+    .modal button {
+      width: 100%;
+      background: var(--btn);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🔥 マッチ棒パズル</h1>
+    <div class="header-right">
+      <span class="clear-count" id="clearCount">クリア 0/5</span>
+      <span class="badge" id="movesBadge">1本移動</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="stage-bar-wrap">
+      <div class="stage-bar-header">
+        <span>ステージ選択（クリア済みは暗くなります）</span>
+        <button class="reset-progress-btn" id="resetProgressBtn">クリア履歴リセット</button>
+      </div>
+      <div class="stage-grid" id="stageGrid"></div>
+    </div>
+
+    <div class="board-wrap">
+      <svg id="boardSvg" viewBox="0 0 500 180"></svg>
+    </div>
+
+    <div class="status-box">
+      <div id="statusText">光っているマッチ棒をタップして取り除いてください</div>
+      <div class="held-indicator" id="heldText"></div>
+      <div class="hint-text" id="hintText"></div>
+    </div>
+
+    <div class="btn-grid">
+      <button class="primary" id="checkBtn">判定する</button>
+      <button id="hintBtn">💡 ヒント</button>
+      <button id="resetBtn">↺ リセット</button>
+      <button id="nextBtn" style="grid-column: span 2;">次のステージへ ➔</button>
+    </div>
+  </main>
+
+  <div class="modal-bg" id="modalBg">
+    <div class="modal">
+      <h2 id="modalTitle">正解！</h2>
+      <p id="modalBody"></p>
+      <button id="modalCloseBtn">OK</button>
+    </div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      { id: 1, initial: "6+4=4", moves: 1, answer: "8-4=4", hint: "「+」の縦棒を取って「6」の右上に足すと「8-4=4」になります" },
+      { id: 2, initial: "8-3=9", moves: 1, answer: "9-3=6", hint: "「8」の左下を取って「9」にし、「9」の左下に足して「6」にします" },
+      { id: 3, initial: "5+7=2", moves: 1, answer: "9-7=2", hint: "「+」の縦棒を取って「5」の右上に足すと「9-7=2」になります" },
+      { id: 4, initial: "3+3=8", moves: 1, answer: "5+3=8", hint: "最初の「3」の右上を左上に動かして「5」にします" },
+      { id: 5, initial: "9-6=5", moves: 1, answer: "8-3=5", hint: "「6」の左下を取って「9」の左下に動かすと「8-3=5」になります" }
+    ];
+
+    const STORAGE_KEY = "matchstick_cleared_stages_v1";
+
+    const SEGMENTS = {
+      a: [18, 18, 82, 18],
+      b: [82, 18, 82, 85],
+      c: [82, 85, 82, 152],
+      d: [18, 152, 82, 152],
+      e: [18, 85, 18, 152],
+      f: [18, 18, 18, 85],
+      g: [18, 85, 82, 85],
+    };
+
+    const DIGIT_SEGS = {
+      "0": ["a", "b", "c", "d", "e", "f"],
+      "1": ["b", "c"],
+      "2": ["a", "b", "g", "e", "d"],
+      "3": ["a", "b", "g", "c", "d"],
+      "4": ["f", "g", "b", "c"],
+      "5": ["a", "f", "g", "c", "d"],
+      "6": ["a", "f", "g", "e", "c", "d"],
+      "7": ["a", "b", "c"],
+      "8": ["a", "b", "c", "d", "e", "f", "g"],
+      "9": ["a", "b", "c", "d", "f", "g"],
+    };
+
+    const OP_SEGS = {
+      "+": ["h_mid", "v_mid"],
+      "-": ["h_mid"],
+      "=": ["eq_top", "eq_bot"],
+    };
+
+    let currentIdx = 0;
+    let slots = [];
+    let heldStick = false;
+    let usedMoves = 0;
+    let clearedIds = loadClearedIds();
+
+    const svg = document.getElementById("boardSvg");
+    const stageGrid = document.getElementById("stageGrid");
+    const clearCountEl = document.getElementById("clearCount");
+    const movesBadge = document.getElementById("movesBadge");
+    const statusText = document.getElementById("statusText");
+    const heldText = document.getElementById("heldText");
+    const hintText = document.getElementById("hintText");
+
+    function loadClearedIds() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(parsed) ? parsed : []);
+      } catch (_e) {
+        return new Set();
+      }
+    }
+
+    function saveClearedIds() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...clearedIds]));
+      } catch (_e) {}
+    }
+
+    function renderStageGrid() {
+      stageGrid.innerHTML = "";
+      clearCountEl.textContent = `クリア ${clearedIds.size}/${QUESTIONS.length}`;
+
+      QUESTIONS.forEach((q, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "stage-btn";
+        if (clearedIds.has(q.id)) btn.classList.add("cleared");
+        if (idx === currentIdx) btn.classList.add("active");
+
+        const topLabel = document.createElement("span");
+        topLabel.textContent = `${q.id}`;
+
+        const subTag = document.createElement("span");
+        subTag.className = "sub-tag";
+        subTag.textContent = clearedIds.has(q.id) ? "済" : q.initial;
+
+        btn.appendChild(topLabel);
+        btn.appendChild(subTag);
+        btn.addEventListener("click", () => loadQuestion(idx));
+        stageGrid.appendChild(btn);
+      });
+    }
+
+    document.getElementById("checkBtn").addEventListener("click", checkAnswer);
+    document.getElementById("hintBtn").addEventListener("click", () => {
+      hintText.textContent = "💡 " + QUESTIONS[currentIdx].hint;
+    });
+    document.getElementById("resetBtn").addEventListener("click", () => loadQuestion(currentIdx));
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      loadQuestion((currentIdx + 1) % QUESTIONS.length);
+    });
+    document.getElementById("resetProgressBtn").addEventListener("click", () => {
+      clearedIds.clear();
+      saveClearedIds();
+      renderStageGrid();
+    });
+    document.getElementById("modalCloseBtn").addEventListener("click", () => {
+      document.getElementById("modalBg").classList.remove("show");
+    });
+
+    function showModal(title, body) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalBody").textContent = body;
+      document.getElementById("modalBg").classList.add("show");
+    }
+
+    function loadQuestion(idx) {
+      currentIdx = idx;
+      const q = QUESTIONS[idx];
+      heldStick = false;
+      usedMoves = 0;
+      slots = [];
+
+      for (const ch of q.initial) {
+        if (DIGIT_SEGS[ch]) {
+          slots.push({ kind: "digit", active: new Set(DIGIT_SEGS[ch]) });
+        } else if (OP_SEGS[ch]) {
+          slots.push({ kind: "op", active: new Set(OP_SEGS[ch]) });
+        }
+      }
+
+      movesBadge.textContent = `${q.moves}本移動`;
+      hintText.textContent = "";
+      heldText.textContent = "";
+      statusText.textContent = `ステージ${q.id}（${q.initial}）：棒を1本タップして動かしてください`;
+      renderStageGrid();
+      renderBoard();
+    }
+
+    function getSegCoords(kind, seg) {
+      if (kind === "digit") return SEGMENTS[seg];
+      if (seg === "h_mid") return [20, 85, 80, 85];
+      if (seg === "v_mid") return [50, 48, 50, 122];
+      if (seg === "eq_top") return [20, 68, 80, 68];
+      if (seg === "eq_bot") return [20, 102, 80, 102];
+    }
+
+    function renderBoard() {
+      svg.innerHTML = "";
+      const slotW = 500 / slots.length;
+
+      slots.forEach((slot, sIdx) => {
+        const offsetX = sIdx * slotW;
+        const allSegs = slot.kind === "digit"
+          ? Object.keys(SEGMENTS)
+          : ["h_mid", "v_mid", "eq_top", "eq_bot"];
+
+        allSegs.forEach((seg) => {
+          const [rx1, ry1, rx2, ry2] = getSegCoords(slot.kind, seg);
+          const x1 = offsetX + (rx1 / 100) * slotW;
+          const y1 = ry1;
+          const x2 = offsetX + (rx2 / 100) * slotW;
+          const y2 = ry2;
+          const isActive = slot.active.has(seg);
+
+          const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          g.style.cursor = "pointer";
+
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          line.setAttribute("x1", x1);
+          line.setAttribute("y1", y1);
+          line.setAttribute("x2", x2);
+          line.setAttribute("y2", y2);
+          line.setAttribute("stroke-linecap", "round");
+
+          if (isActive) {
+            line.setAttribute("stroke", "#fbd38d");
+            line.setAttribute("stroke-width", "10");
+            g.appendChild(line);
+
+            const head = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            head.setAttribute("cx", x1);
+            head.setAttribute("cy", y1);
+            head.setAttribute("r", "6");
+            head.setAttribute("fill", "#e53e3e");
+            g.appendChild(head);
+          } else {
+            line.setAttribute("stroke", "rgba(255,255,255,0.14)");
+            line.setAttribute("stroke-width", "7");
+            line.setAttribute("stroke-dasharray", "6 6");
+            g.appendChild(line);
+          }
+
+          const hit = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          hit.setAttribute("x1", x1);
+          hit.setAttribute("y1", y1);
+          hit.setAttribute("x2", x2);
+          hit.setAttribute("y2", y2);
+          hit.setAttribute("stroke", "transparent");
+          hit.setAttribute("stroke-width", "28");
+          hit.setAttribute("stroke-linecap", "round");
+          g.appendChild(hit);
+
+          g.addEventListener("click", () => handleStickTap(sIdx, seg));
+          svg.appendChild(g);
+        });
+      });
+    }
+
+    function handleStickTap(sIdx, seg) {
+      const q = QUESTIONS[currentIdx];
+      const slot = slots[sIdx];
+      const isActive = slot.active.has(seg);
+
+      if (!heldStick) {
+        if (usedMoves >= q.moves) {
+          statusText.textContent = "動かせる本数の上限です。「判定する」か「リセット」を押してください。";
+          return;
+        }
+        if (!isActive) {
+          statusText.textContent = "そこにはマッチ棒がありません。光っている棒をタップしてください。";
+          return;
+        }
+        slot.active.delete(seg);
+        heldStick = true;
+        heldText.textContent = "🔥 マッチ棒を1本持っています（点線の場所に置いてください）";
+        statusText.textContent = "置きたい空き場所（点線）をタップしてください";
+        renderBoard();
+      } else {
+        if (isActive) {
+          statusText.textContent = "すでに棒がある場所には置けません。点線の場所をタップしてください。";
+          return;
+        }
+        slot.active.add(seg);
+        heldStick = false;
+        usedMoves += 1;
+        heldText.textContent = "";
+        statusText.textContent = `現在の式: ${getCurrentExpression()}（${usedMoves}/${q.moves}本 移動済み）`;
+        renderBoard();
+      }
+    }
+
+    function getCurrentExpression() {
+      return slots.map((slot) => {
+        const cur = [...slot.active].sort().join(",");
+        const table = slot.kind === "digit" ? DIGIT_SEGS : OP_SEGS;
+        for (const [ch, segs] of Object.entries(table)) {
+          if ([...segs].sort().join(",") === cur) return ch;
+        }
+        return "?";
+      }).join("");
+    }
+
+    function checkAnswer() {
+      if (heldStick) {
+        showModal("まだ途中です", "手に持っているマッチ棒をどこかの点線に置いてから判定してください。");
+        return;
+      }
+      const q = QUESTIONS[currentIdx];
+      const expr = getCurrentExpression();
+      if (expr === q.answer) {
+        clearedIds.add(q.id);
+        saveClearedIds();
+        renderStageGrid();
+        showModal("🎉 正解！", `ステージ${q.id}クリア！「${expr}」で正しい式になりました！`);
+      } else if (expr.includes("?")) {
+        showModal("形が未完成です", `「${expr}」の中に数字・記号として読めない形があります。`);
+      } else {
+        showModal("もう少し！", `現在の式は「${expr}」です。正解とは少し違うようです。`);
+      }
+    }
+
+    loadQuestion(0);
+  </script>
+</body>
+</html>
